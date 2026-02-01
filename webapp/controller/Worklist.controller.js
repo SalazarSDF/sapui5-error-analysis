@@ -42,7 +42,8 @@ sap.ui.define([
 					inStock: 0,
 					shortage: 0,
 					outOfStock: 0,
-					countAll: 0
+					countAll: 0,
+					isProductsSelected: false
 				});
 				this.setModel(oViewModel, "worklistView");
 
@@ -259,6 +260,20 @@ sap.ui.define([
 				} else {
 					this._showErrorMessage(this.getModel("i18n").getResourceBundle().getText("TableSelectProduct"));
 				}
-			}
-        });
+			},
+
+			/**
+			 * @param {sap.ui.base.Event} oEvent the table selectionChange event
+			 * @public
+			 */
+      onProductSelect: function (oEvent) {
+        const oTable = oEvent.getSource();
+        const aSelectedItems = oTable.getSelectedItems();
+        const oViewModel = this.getModel("worklistView");
+        oViewModel.setProperty(
+          "/isProductsSelected",
+          !!aSelectedItems.length
+        );
+      },
     });
+});
