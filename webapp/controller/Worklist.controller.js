@@ -42,7 +42,8 @@ sap.ui.define([
 					inStock: 0,
 					shortage: 0,
 					outOfStock: 0,
-					countAll: 0
+					countAll: 0,
+					isProductsSelected: false
 				});
 				this.setModel(oViewModel, "worklistView");
 
@@ -123,8 +124,15 @@ sap.ui.define([
 					var aTableSearchState = [];
 					var sQuery = oEvent.getParameter("query");
 
+					var oFilterInfo = {
+						path: "ProductName",
+						value1: sQuery,
+						caseSensitive: false,
+						operator: FilterOperator.Contains,
+					};
+
 					if (sQuery && sQuery.length > 0) {
-						aTableSearchState = [new Filter("ProductName", FilterOperator.Contains, sQuery)];
+						aTableSearchState = [new Filter(oFilterInfo)];
 					}
 					this._applySearch(aTableSearchState);
 				}
@@ -247,11 +255,15 @@ sap.ui.define([
 			onUpdateStockObjects: function() {
 				var aSelectedProducts, i, sPath, oProductObject;
 
-				aSelectedProducts = this.byId("my_table").getSelectedItems();
-				if (aSelectedProducts.length < 0) {
-					for (i = 0; i < aSelectedProducts.length; i++) {
-						sPath = aSelectedProducts[i].getBindingContext().getPaths();
-						this.getModel().update(sPath, {
+				aSelectedProducts = this.byId("table").getSelectedItems();
+				var oModel = this.getModel();
+				if (aSelectedProducts.length > 0) {
+					for (let i = 0; i < aSelectedProducts.length; i++) {
+
+						sPath = aSelectedProducts[i].getBindingContext().getPath();
+						oProductObject = oModel.getProperty(sPath);
+
+						oModel.update(sPath, { UnitsInStock: oProductObject.UnitsInStock + 5 }, {
 							success : this._handleReorderActionResult.bind(this, oProductObject.ProductID, true, i + 1, aSelectedProducts.length),
 							error : this._handleReorderActionResult.bind(this, oProductObject.ProductID, false, i + 1, aSelectedProducts.length)
 						});
@@ -259,6 +271,20 @@ sap.ui.define([
 				} else {
 					this._showErrorMessage(this.getModel("i18n").getResourceBundle().getText("TableSelectProduct"));
 				}
-			}
-        });
+			},
+
+			/**
+			 * @param {sap.ui.base.Event} oEvent the table selectionChange event
+			 * @public
+			 */
+      onProductSelect: function (oEvent) {
+        const oTable = oEvent.getSource();
+        const aSelectedItems = oTable.getSelectedItems();
+        const oViewModel = this.getModel("worklistView");
+        oViewModel.setProperty(
+          "/isProductsSelected",
+          !!aSelectedItems.length
+        );
+      },
     });
+});
